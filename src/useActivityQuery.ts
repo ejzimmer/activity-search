@@ -5,6 +5,7 @@ import {
   type ActivityQuery,
   type FilterValues,
 } from './activityQuery.ts';
+import type { ActivitySort } from '../lib/sorting.ts';
 
 function readActivityQueryFromUrl() {
   return readActivityQuery(new URLSearchParams(window.location.search));
@@ -35,7 +36,10 @@ export function useActivityQuery() {
   // Filters change on every keystroke, so they replace the history entry
   // rather than adding one per character.
   const changeFilters = (filters: FilterValues) =>
-    updateQuery({ page: 1, filters }, 'replaceState');
+    updateQuery({ ...query, page: 1, filters }, 'replaceState');
 
-  return { query, goToPage, changeFilters };
+  const changeSort = (sort: ActivitySort) =>
+    updateQuery({ ...query, page: 1, sort }, 'pushState');
+
+  return { query, goToPage, changeFilters, changeSort };
 }

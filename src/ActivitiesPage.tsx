@@ -26,7 +26,7 @@ async function requestSyncNow() {
 }
 
 export function ActivitiesPage({ garminKey }: ActivitiesPageProps) {
-  const { query, goToPage, changeFilters } = useActivityQuery();
+  const { query, goToPage, changeFilters, changeSort } = useActivityQuery();
   const { state, expectSyncToStart } = useActivitiesPage(query);
   const [syncProblem, setSyncProblem] = useState<string | null>(null);
   const garminKeySavedAt = garminKey?.savedAt ?? null;
@@ -114,6 +114,8 @@ export function ActivitiesPage({ garminKey }: ActivitiesPageProps) {
           isLoading={isLoading}
           selectedActivityId={selectedActivityId}
           onSelectActivity={toggleSelectedActivity}
+          sort={query.sort}
+          onSortChange={changeSort}
         />
       )}
 

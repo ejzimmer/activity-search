@@ -1,5 +1,7 @@
 import './ActivitiesTable.css';
+import type { ActivitySort } from '../lib/sorting.ts';
 import { ActivityName } from './ActivityName.tsx';
+import { SortableColumnHeader } from './SortableColumnHeader.tsx';
 import type { Activity } from './types.ts';
 import {
   formatDate,
@@ -14,6 +16,8 @@ type ActivitiesTableProps = {
   isLoading: boolean;
   selectedActivityId: string | null;
   onSelectActivity: (activityId: string) => void;
+  sort: ActivitySort;
+  onSortChange: (sort: ActivitySort) => void;
 };
 
 export function ActivitiesTable({
@@ -21,27 +25,37 @@ export function ActivitiesTable({
   isLoading,
   selectedActivityId,
   onSelectActivity,
+  sort,
+  onSortChange,
 }: ActivitiesTableProps) {
+  const sortProps = { sort, onSortChange };
   return (
     <div className="table-wrap" aria-busy={isLoading}>
       <table>
-        <caption className="visually-hidden">
-          Your activities, newest first
-        </caption>
+        <caption className="visually-hidden">Your activities</caption>
         <thead>
           <tr>
-            <th scope="col">Date</th>
-            <th scope="col">Name</th>
-            <th scope="col">Type</th>
-            <th scope="col" className="num">
-              Distance
-            </th>
-            <th scope="col" className="num">
-              Moving time
-            </th>
-            <th scope="col" className="num">
-              Elevation
-            </th>
+            <SortableColumnHeader label="Date" column="date" {...sortProps} />
+            <SortableColumnHeader label="Name" column="name" {...sortProps} />
+            <SortableColumnHeader label="Type" column="type" {...sortProps} />
+            <SortableColumnHeader
+              label="Distance"
+              column="distance"
+              isNumeric
+              {...sortProps}
+            />
+            <SortableColumnHeader
+              label="Moving time"
+              column="movingTime"
+              isNumeric
+              {...sortProps}
+            />
+            <SortableColumnHeader
+              label="Elevation"
+              column="elevation"
+              isNumeric
+              {...sortProps}
+            />
           </tr>
         </thead>
         <tbody>

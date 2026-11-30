@@ -105,8 +105,19 @@ async function insertActivity(
   `;
 }
 
-async function listActivityNames(sessionCookie: string) {
-  const response = await callApi('/activities', { sessionCookie });
+async function insertActivityWithDistance(
+  id: number,
+  name: string,
+  distanceMetres: number | null,
+) {
+  await sql`
+    INSERT INTO activities (id, name, start_date, distance_m, user_id)
+    VALUES (${id}, ${name}, '2026-11-20T08:00:00Z', ${distanceMetres}, (SELECT id FROM users WHERE email = ${ADMIN.email}))
+  `;
+}
+
+async function listActivityNames(sessionCookie: string, search = '') {
+  const response = await callApi(`/activities${search}`, { sessionCookie });
   const { activities } = (await response.json()) as {
     activities: Array<{ name: string }>;
   };
@@ -289,6 +300,52 @@ describe('the API', () => {
         expect(await listActivityNames(friendCookie)).toEqual([
           "Friend's ride",
         ]);
+      });
+    });
+
+    describe('sorted by distance', () => {
+      let adminCookie: string;
+
+      beforeEach(async () => {
+        adminCookie = await signUpAdmin();
+        await insertActivityWithDistance(1, 'Long run', 21_000);
+        await insertActivityWithDistance(2, 'Treadmill', null);
+        await insertActivityWithDistance(3, 'Short run', 5_000);
+      });
+
+      describe('shortest first', () => {
+        it('lists activities with no distance last', async () => {
+          expect(
+            await listActivityNames(
+              adminCookie,
+              '?sort=distance&order=ascending',
+            ),
+          ).toEqual(['Short run', 'Long run', 'Treadmill']);
+        });
+      });
+
+      describe('longest first', () => {
+        it('lists activities with no distance last', async () => {
+          expect(
+            await listActivityNames(
+              adminCookie,
+              '?sort=distance&order=descending',
+            ),
+          ).toEqual(['Long run', 'Short run', 'Treadmill']);
+        });
+      });
+    });
+
+    describe('sorted by name', () => {
+      it('ignores capital letters', async () => {
+        const adminCookie = await signUpAdmin();
+        await insertActivity(1, 'Zoo loop', ADMIN.email);
+        await insertActivity(2, 'beach walk', ADMIN.email);
+        await insertActivity(3, 'Canal ride', ADMIN.email);
+
+        expect(
+          await listActivityNames(adminCookie, '?sort=name&order=ascending'),
+        ).toEqual(['beach walk', 'Canal ride', 'Zoo loop']);
       });
     });
   });

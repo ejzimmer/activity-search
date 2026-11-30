@@ -1,4 +1,9 @@
 import { parseCoordinates, type Coordinates } from '../lib/coordinates.ts';
+import {
+  parseActivitySort,
+  writeActivitySort,
+  type ActivitySort,
+} from '../lib/sorting.ts';
 
 /** What's typed into the filter form, kept as text so a half-typed value survives a round trip through the URL. */
 export interface FilterValues {
@@ -24,6 +29,7 @@ export const NO_FILTERS: FilterValues = {
 export interface ActivityQuery {
   page: number;
   filters: FilterValues;
+  sort: ActivitySort;
 }
 
 const FILTER_PARAMS: Record<keyof FilterValues, string> = {
@@ -45,11 +51,16 @@ export function readActivityQuery(params: URLSearchParams): ActivityQuery {
   return {
     page: Number.isInteger(page) && page >= 1 ? page : 1,
     filters: Object.fromEntries(filterEntries) as FilterValues,
+    sort: parseActivitySort(params),
   };
 }
 
-export function writeActivityQuery(url: URL, { page, filters }: ActivityQuery) {
+export function writeActivityQuery(
+  url: URL,
+  { page, filters, sort }: ActivityQuery,
+) {
   url.searchParams.set('page', String(page));
+  writeActivitySort(url.searchParams, sort);
   for (const [field, param] of Object.entries(FILTER_PARAMS)) {
     const value = filters[field as keyof FilterValues];
     if (value) url.searchParams.set(param, value);
@@ -87,11 +98,8 @@ export function readNearPoint(filters: FilterValues): Coordinates | null {
 }
 
 /** The API takes distance in metres and duration in seconds. */
-export function createApiSearchParams({
-  page,
-  filters,
-}: ActivityQuery): URLSearchParams {
-  const params = new URLSearchParams({ page: String(page) });
+function createApiFilterParams(filters: FilterValues): URLSearchParams {
+  const params = new URLSearchParams();
   if (filters.sportType) params.set('type', filters.sportType);
   if (filters.name.trim()) params.set('name', filters.name.trim());
   const distanceKm = Number(filters.distanceKm);
@@ -110,8 +118,17 @@ export function createApiSearchParams({
   return params;
 }
 
-export function hasActiveFilters(query: ActivityQuery): boolean {
-  return [...createApiSearchParams(query).keys()].some(
-    (param) => param !== 'page',
-  );
+export function createApiSearchParams({
+  page,
+  filters,
+  sort,
+}: ActivityQuery): URLSearchParams {
+  const params = createApiFilterParams(filters);
+  params.set('page', String(page));
+  writeActivitySort(params, sort);
+  return params;
+}
+
+export function hasActiveFilters({ filters }: ActivityQuery): boolean {
+  return createApiFilterParams(filters).size > 0;
 }

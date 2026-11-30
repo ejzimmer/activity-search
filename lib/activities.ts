@@ -3,6 +3,7 @@ import type { Sql } from './db.ts';
 import { parseActivityFilters, type ActivityFilters } from './filters.ts';
 import { parsePagination } from './pagination.ts';
 import type { SignedInUser } from './sessions.ts';
+import { parseActivitySort, type ActivitySort } from './sorting.ts';
 import { listSportTypeOptions } from './sport-types.ts';
 import type {
   ActivitiesPageResponse,
@@ -74,6 +75,19 @@ function createFilterCondition(
   );
 }
 
+function createSortOrder(sql: Sql, { column, direction }: ActivitySort) {
+  const sortExpressions = {
+    date: sql`start_date`,
+    name: sql`lower(name)`,
+    type: sql`sport_type`,
+    distance: sql`distance_m`,
+    movingTime: sql`moving_time_s`,
+    elevation: sql`elevation_gain_m`,
+  } satisfies Record<ActivitySort['column'], SqlFragment>;
+  const sortDirection = direction === 'ascending' ? sql`ASC` : sql`DESC`;
+  return sql`${sortExpressions[column]} ${sortDirection} NULLS LAST, start_date DESC, id DESC`;
+}
+
 export async function getActivitiesPage(
   sql: Sql,
   request: Request,
@@ -86,6 +100,7 @@ export async function getActivitiesPage(
     user,
     parseActivityFilters(searchParams),
   );
+  const sortOrder = createSortOrder(sql, parseActivitySort(searchParams));
 
   try {
     const [rows, [{ count }], sportTypeRows, [sync]] = await Promise.all([
@@ -94,7 +109,7 @@ export async function getActivitiesPage(
                elevation_gain_m, start_lat, start_lng, summary_polyline
         FROM activities
         WHERE ${filterCondition}
-        ORDER BY start_date DESC, id DESC
+        ORDER BY ${sortOrder}
         LIMIT ${pageSize} OFFSET ${offset}
       `,
       sql`SELECT count(*)::int AS count FROM activities WHERE ${filterCondition}`,
