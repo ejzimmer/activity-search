@@ -348,6 +348,23 @@ describe('the API', () => {
         ).toEqual(['beach walk', 'Canal ride', 'Zoo loop']);
       });
     });
+
+    describe('searching by name with a word to leave out', () => {
+      it('lists the matching names without that word in any case', async () => {
+        const adminCookie = await signUpAdmin();
+        await insertActivity(1, 'Park run', ADMIN.email);
+        await insertActivity(2, 'Park run SPRINTS', ADMIN.email);
+        await insertActivity(3, 'Beach run', ADMIN.email);
+        await insertActivity(4, 'Sprint session', ADMIN.email);
+
+        expect(
+          await listActivityNames(
+            adminCookie,
+            '?sort=name&order=ascending&name=run%20-sprint',
+          ),
+        ).toEqual(['Beach run', 'Park run']);
+      });
+    });
   });
 
   describe('favourite places', () => {

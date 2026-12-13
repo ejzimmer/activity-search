@@ -9,7 +9,8 @@ describe('parseActivityFilters', () => {
     it('filters nothing', () => {
       expect(parseQuery('')).toEqual({
         sportTypes: null,
-        namePattern: null,
+        nameIncludedPattern: null,
+        nameExcludedPatterns: [],
         distanceRange: null,
         movingTimeRange: null,
         nearPoint: null,
@@ -37,13 +38,59 @@ describe('parseActivityFilters', () => {
 
   describe('with a name', () => {
     it('matches the name anywhere', () => {
-      expect(parseQuery('name=%20park%20').namePattern).toBe('%park%');
+      expect(parseQuery('name=%20park%20').nameIncludedPattern).toBe('%park%');
     });
 
     it('matches LIKE wildcards literally', () => {
-      expect(parseQuery('name=100%25_done').namePattern).toBe(
+      expect(parseQuery('name=100%25_done').nameIncludedPattern).toBe(
         '%100\\%\\_done%',
       );
+    });
+
+    describe('with several words', () => {
+      it('matches them together as written', () => {
+        expect(parseQuery('name=morning%20%20run').nameIncludedPattern).toBe(
+          '%morning run%',
+        );
+      });
+    });
+
+    describe('with words starting with a minus', () => {
+      const filters = parseQuery('name=-sprint%20park%20run%20-hill');
+
+      it('excludes names containing each of them', () => {
+        expect(filters.nameExcludedPatterns).toEqual(['%sprint%', '%hill%']);
+      });
+
+      it('matches the other words together', () => {
+        expect(filters.nameIncludedPattern).toBe('%park run%');
+      });
+    });
+
+    describe('with only words starting with a minus', () => {
+      it('matches any name without them', () => {
+        expect(parseQuery('name=-sprint')).toMatchObject({
+          nameIncludedPattern: null,
+          nameExcludedPatterns: ['%sprint%'],
+        });
+      });
+    });
+
+    describe('with a minus inside a word', () => {
+      it('matches the word as written', () => {
+        expect(parseQuery('name=half-marathon')).toMatchObject({
+          nameIncludedPattern: '%half-marathon%',
+          nameExcludedPatterns: [],
+        });
+      });
+    });
+
+    describe('with a minus on its own', () => {
+      it('matches it as written', () => {
+        expect(parseQuery('name=5%20-%2010k').nameIncludedPattern).toBe(
+          '%5 - 10k%',
+        );
+      });
     });
   });
 
@@ -90,7 +137,8 @@ describe('parseActivityFilters', () => {
         parseQuery('type=%20&name=&distance=abc&duration=0&lat=&lng=x'),
       ).toEqual({
         sportTypes: null,
-        namePattern: null,
+        nameIncludedPattern: null,
+        nameExcludedPatterns: [],
         distanceRange: null,
         movingTimeRange: null,
         nearPoint: null,
