@@ -49,7 +49,8 @@ function createFilterCondition(
   user: SignedInUser,
   {
     sportTypes,
-    namePattern,
+    nameIncludedPattern,
+    nameExcludedPatterns,
     distanceRange,
     movingTimeRange,
     nearPoint,
@@ -57,7 +58,10 @@ function createFilterCondition(
 ) {
   const conditions = [sql`user_id = ${user.id}`];
   if (sportTypes) conditions.push(sql`sport_type = ANY(${sportTypes})`);
-  if (namePattern) conditions.push(sql`name ILIKE ${namePattern}`);
+  if (nameIncludedPattern)
+    conditions.push(sql`name ILIKE ${nameIncludedPattern}`);
+  for (const excludedPattern of nameExcludedPatterns)
+    conditions.push(sql`name NOT ILIKE ${excludedPattern}`);
   if (distanceRange)
     conditions.push(
       sql`distance_m BETWEEN ${distanceRange.min} AND ${distanceRange.max}`,

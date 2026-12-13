@@ -11,7 +11,8 @@ export interface Range {
 
 export interface ActivityFilters {
   sportTypes: string[] | null;
-  namePattern: string | null;
+  nameIncludedPattern: string | null;
+  nameExcludedPatterns: string[];
   distanceRange: Range | null;
   movingTimeRange: Range | null;
   nearPoint: Coordinates | null;
@@ -38,9 +39,22 @@ function createToleranceRange(
 }
 
 /** A case-insensitive LIKE pattern that matches the text anywhere, with LIKE's own wildcards escaped. */
-function createContainsPattern(text: string | null): string | null {
-  if (text === null) return null;
+function createContainsPattern(text: string): string {
   return `%${text.replace(/[\\%_]/g, '\\$&')}%`;
+}
+
+function createNamePatterns(search: string | null) {
+  const words = search?.split(/\s+/).filter(Boolean) ?? [];
+  const isExclusion = (word: string) => word.length > 1 && word.startsWith('-');
+  const includedText = words.filter((word) => !isExclusion(word)).join(' ');
+  return {
+    nameIncludedPattern: includedText
+      ? createContainsPattern(includedText)
+      : null,
+    nameExcludedPatterns: words
+      .filter(isExclusion)
+      .map((word) => createContainsPattern(word.slice(1))),
+  };
 }
 
 /** Distance is in metres and duration in seconds. */
@@ -48,7 +62,7 @@ export function parseActivityFilters(params: URLSearchParams): ActivityFilters {
   const sportType = readTrimmedParam(params, 'type');
   return {
     sportTypes: sportType === null ? null : listSportTypesWithin(sportType),
-    namePattern: createContainsPattern(readTrimmedParam(params, 'name')),
+    ...createNamePatterns(readTrimmedParam(params, 'name')),
     distanceRange: createToleranceRange(
       readPositiveNumberParam(params, 'distance'),
       DISTANCE_TOLERANCE,
