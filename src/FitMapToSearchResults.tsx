@@ -16,7 +16,10 @@ export function FitMapToSearchResults({
 
   useEffect(() => {
     if (searchKey === null || searchKey === fittedSearchKey.current) return;
-    if (points.length === 0) return;
+    if (points.length === 0) {
+      fittedSearchKey.current = null;
+      return;
+    }
     map.fitBounds(points, { padding: [8, 8] });
     fittedSearchKey.current = searchKey;
   }, [map, points, searchKey]);
