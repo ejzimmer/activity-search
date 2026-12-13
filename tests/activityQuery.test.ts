@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   createApiSearchParams,
+  createFilterSearchKey,
   createNearFilterValues,
   hasActiveFilters,
   NO_FILTERS,
@@ -118,6 +119,30 @@ describe('createNearFilterValues', () => {
     expect(
       createNearFilterValues({ lat: -37.813628, lng: 144.963058 }),
     ).toEqual({ nearLat: '-37.81363', nearLng: '144.96306' });
+  });
+});
+
+describe('createFilterSearchKey', () => {
+  describe('for filters that send the API the same search', () => {
+    it('gives the same key', () => {
+      expect(
+        createFilterSearchKey({ ...NO_FILTERS, name: ' parkrun ', hours: '0' }),
+      ).toBe(createFilterSearchKey({ ...NO_FILTERS, name: 'parkrun' }));
+    });
+  });
+
+  describe('for filters that send the API different searches', () => {
+    it('gives different keys', () => {
+      expect(
+        createFilterSearchKey({ ...NO_FILTERS, name: 'parkrun' }),
+      ).not.toBe(
+        createFilterSearchKey({
+          ...NO_FILTERS,
+          name: 'parkrun',
+          distanceKm: '5',
+        }),
+      );
+    });
   });
 });
 

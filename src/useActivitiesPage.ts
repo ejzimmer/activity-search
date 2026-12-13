@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ActivitiesPageResponse } from '../lib/types.ts';
-import { createApiSearchParams, type ActivityQuery } from './activityQuery.ts';
+import {
+  createApiSearchParams,
+  createFilterSearchKey,
+  type ActivityQuery,
+} from './activityQuery.ts';
 import { parseActivitiesPage } from './parseActivitiesPage.ts';
 import type { ActivitiesPage } from './types.ts';
 
@@ -15,9 +19,13 @@ const SYNC_START_WAIT = Temporal.Duration.from({ minutes: 1 });
 
 export function useActivitiesPage(query: ActivityQuery) {
   const apiSearch = createApiSearchParams(query).toString();
+  const filterSearchKey = createFilterSearchKey(query.filters);
   const [state, setState] = useState<ActivitiesPageState>({
     status: 'loading',
   });
+  const [loadedFilterSearchKey, setLoadedFilterSearchKey] = useState<
+    string | null
+  >(null);
   const [reloadCount, setReloadCount] = useState(0);
   const loadedApiSearch = useRef<string | null>(null);
   const [syncExpectedUntil, setSyncExpectedUntil] =
@@ -38,7 +46,10 @@ export function useActivitiesPage(query: ActivityQuery) {
             (await response.json()) as ActivitiesPageResponse,
           );
         })
-        .then((data) => setState({ status: 'ready', data }))
+        .then((data) => {
+          setState({ status: 'ready', data });
+          setLoadedFilterSearchKey(filterSearchKey);
+        })
         .catch((error: Error) => {
           if (error.name === 'AbortError') return;
           setState((previous) => ({
@@ -71,5 +82,5 @@ export function useActivitiesPage(query: ActivityQuery) {
     reloadActivitiesPage();
   };
 
-  return { state, expectSyncToStart };
+  return { state, loadedFilterSearchKey, expectSyncToStart };
 }
