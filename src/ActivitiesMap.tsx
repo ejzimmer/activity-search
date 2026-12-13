@@ -4,11 +4,12 @@ import { latLng } from 'leaflet';
 import { useMemo, useState } from 'react';
 import { MapContainer, TileLayer } from 'react-leaflet';
 import { NEAR_RADIUS_M, type Coordinates } from '../lib/coordinates.ts';
-import { FitMapToPointsOnLoad } from './FitMapToPointsOnLoad.tsx';
+import { FitMapToSearchResults } from './FitMapToSearchResults.tsx';
 import { NearbyArea } from './NearbyArea.tsx';
 import { PickPointOnClick } from './PickPointOnClick.tsx';
 import { RouteLine } from './RouteLine.tsx';
 import type { Activity, LatLng } from './types.ts';
+import { ZoomToPointOnClick } from './ZoomToPointOnClick.tsx';
 
 type ActivitiesMapProps = {
   activities: Activity[];
@@ -16,6 +17,7 @@ type ActivitiesMapProps = {
   onSelectActivity: (activityId: string) => void;
   nearPoint: Coordinates | null;
   onPickPoint: (point: Coordinates) => void;
+  searchKey: string | null;
 };
 
 function listNearbyAreaCorners(center: Coordinates): LatLng[] {
@@ -34,6 +36,7 @@ export function ActivitiesMap({
   onSelectActivity,
   nearPoint,
   onPickPoint,
+  searchKey,
 }: ActivitiesMapProps) {
   const activitiesWithRoutes: ActivityWithRoute[] = useMemo(
     () =>
@@ -96,8 +99,12 @@ export function ActivitiesMap({
           />
         ))}
         {nearPoint && <NearbyArea center={nearPoint} />}
-        <PickPointOnClick onPickPoint={onPickPoint} />
-        <FitMapToPointsOnLoad points={pointsToFit} />
+        {nearPoint ? (
+          <ZoomToPointOnClick />
+        ) : (
+          <PickPointOnClick onPickPoint={onPickPoint} />
+        )}
+        <FitMapToSearchResults points={pointsToFit} searchKey={searchKey} />
       </MapContainer>
     </section>
   );

@@ -129,6 +129,11 @@ export function createApiSearchParams({
   return params;
 }
 
+/** Two filter forms that would send the API the same search share a key, so typing a stray space isn't a new search. */
+export function createFilterSearchKey(filters: FilterValues): string {
+  return createApiFilterParams(filters).toString();
+}
+
 export function hasActiveFilters({ filters }: ActivityQuery): boolean {
   return createApiFilterParams(filters).size > 0;
 }

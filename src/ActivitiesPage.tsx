@@ -27,7 +27,8 @@ async function requestSyncNow() {
 
 export function ActivitiesPage({ garminKey }: ActivitiesPageProps) {
   const { query, goToPage, changeFilters, changeSort } = useActivityQuery();
-  const { state, expectSyncToStart } = useActivitiesPage(query);
+  const { state, loadedFilterSearchKey, expectSyncToStart } =
+    useActivitiesPage(query);
   const [syncProblem, setSyncProblem] = useState<string | null>(null);
   const garminKeySavedAt = garminKey?.savedAt ?? null;
   const previousGarminKeySavedAt = useRef(garminKeySavedAt);
@@ -78,6 +79,7 @@ export function ActivitiesPage({ garminKey }: ActivitiesPageProps) {
           selectedActivityId={selectedActivityId}
           onSelectActivity={toggleSelectedActivity}
           nearPoint={readNearPoint(query.filters)}
+          searchKey={loadedFilterSearchKey}
           onPickPoint={(point) =>
             changeFilters({
               ...query.filters,
